@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from typing import List
 from datetime import datetime
-from app.models.analysis import ConceptType, PatternType
+from app.models.enums import ConceptType, PatternType
 
 
 class PatternResponse(BaseModel):

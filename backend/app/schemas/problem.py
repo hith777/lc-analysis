@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from typing import List, Optional
-from app.models.problem import Difficulty, ConceptType
+from app.models.enums import Difficulty, ConceptType
 
 
 class ProblemCreate(BaseModel):

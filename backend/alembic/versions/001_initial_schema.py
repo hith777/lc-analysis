@@ -82,7 +82,7 @@ def upgrade() -> None:
         sa.Column('line_number', sa.Integer(), nullable=True),
         sa.Column('timestamp', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
         sa.Column('code_snapshot', sa.Text(), nullable=True),
-        sa.ForeignKeyConstraint(['solution_id'], ['solutions.id'], ),
+        sa.ForeignKeyConstraint(['solution_id'], ['solutions.id'], ondelete='CASCADE'),
         sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_attempts_id'), 'attempts', ['id'], unique=False)

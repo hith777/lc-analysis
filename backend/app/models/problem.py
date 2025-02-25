@@ -1,31 +1,7 @@
 from sqlalchemy import Column, Integer, String, Text, ARRAY, Enum
 from sqlalchemy.orm import relationship
-import enum
 from app.db.database import Base
-
-
-class Difficulty(enum.Enum):
-    EASY = "easy"
-    MEDIUM = "medium"
-    HARD = "hard"
-
-
-class ConceptType(enum.Enum):
-    ARRAY = "array"
-    STRING = "string"
-    LINKED_LIST = "linked_list"
-    TREE = "tree"
-    GRAPH = "graph"
-    DYNAMIC_PROGRAMMING = "dp"
-    GREEDY = "greedy"
-    BACKTRACKING = "backtracking"
-    BINARY_SEARCH = "binary_search"
-    TWO_POINTERS = "two_pointers"
-    SLIDING_WINDOW = "sliding_window"
-    HEAP = "heap"
-    HASH_TABLE = "hash_table"
-    MATH = "math"
-    BIT_MANIPULATION = "bit_manipulation"
+from app.models.enums import Difficulty, ConceptType
 
 
 class Problem(Base):

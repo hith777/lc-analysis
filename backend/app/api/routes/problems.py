@@ -3,7 +3,8 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from app.db.database import get_db
 from app.schemas.problem import ProblemCreate, ProblemResponse, ProblemList
-from app.models.problem import Problem, Difficulty, ConceptType
+from app.models.problem import Problem
+from app.models.enums import Difficulty, ConceptType
 from app.api.routes.auth import get_current_user
 from app.models.user import User
 

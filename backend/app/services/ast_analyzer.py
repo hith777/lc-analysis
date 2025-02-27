@@ -49,51 +49,132 @@ class ASTAnalyzer:
             Algorithm pattern name (e.g., 'dfs', 'bfs', 'dp', 'greedy') or None
         """
         analysis = self.analyze(code)
+        code_lower = code.lower()
         
         # Check for DFS pattern (recursive calls, stack usage)
-        if self._has_dfs_pattern(analysis):
+        if self._has_dfs_pattern(analysis, code_lower):
             return "dfs"
         
         # Check for BFS pattern (queue usage, iterative with queue)
-        if self._has_bfs_pattern(analysis):
+        if self._has_bfs_pattern(analysis, code_lower):
             return "bfs"
         
         # Check for DP pattern (memoization, bottom-up iteration)
-        if self._has_dp_pattern(analysis):
+        if self._has_dp_pattern(analysis, code_lower):
             return "dp"
         
         # Check for greedy pattern (sorting + iteration)
-        if self._has_greedy_pattern(analysis):
+        if self._has_greedy_pattern(analysis, code_lower):
             return "greedy"
+        
+        # Check for binary search pattern
+        if self._has_binary_search_pattern(analysis, code_lower):
+            return "binary_search"
+        
+        # Check for two pointers pattern
+        if self._has_two_pointers_pattern(analysis, code_lower):
+            return "two_pointers"
+        
+        # Check for sliding window pattern
+        if self._has_sliding_window_pattern(analysis, code_lower):
+            return "sliding_window"
         
         return None
     
-    def _has_dfs_pattern(self, analysis: Dict) -> bool:
+    def calculate_complexity(self, code: str) -> Dict[str, str]:
+        """
+        Calculate time and space complexity of the code
+        
+        Returns:
+            Dictionary with 'time' and 'space' complexity estimates
+        """
+        analysis = self.analyze(code)
+        if "error" in analysis:
+            return {"time": "unknown", "space": "unknown"}
+        
+        time_complexity = self._estimate_time_complexity(analysis)
+        space_complexity = self._estimate_space_complexity(analysis)
+        
+        return {
+            "time": time_complexity,
+            "space": space_complexity
+        }
+    
+    def _has_dfs_pattern(self, analysis: Dict, code_lower: str) -> bool:
         """Check if code uses DFS pattern"""
         # Look for recursive function calls or stack usage
         functions = analysis.get("functions", [])
         for func in functions:
             if func.get("is_recursive", False):
                 return True
-        return "stack" in str(analysis.get("data_structures", set())).lower()
+        return "stack" in str(analysis.get("data_structures", set())).lower() or "dfs" in code_lower
     
-    def _has_bfs_pattern(self, analysis: Dict) -> bool:
+    def _has_bfs_pattern(self, analysis: Dict, code_lower: str) -> bool:
         """Check if code uses BFS pattern"""
-        data_structures = analysis.get("data_structures", set())
-        return "queue" in str(data_structures).lower() or "deque" in str(data_structures).lower()
+        data_structures = str(analysis.get("data_structures", set())).lower()
+        return ("queue" in data_structures or "deque" in data_structures or 
+                "collections.deque" in code_lower or "bfs" in code_lower)
     
-    def _has_dp_pattern(self, analysis: Dict) -> bool:
+    def _has_dp_pattern(self, analysis: Dict, code_lower: str) -> bool:
         """Check if code uses DP pattern"""
-        # Look for memoization patterns or 2D arrays
-        code_lower = str(analysis).lower()
-        return "memo" in code_lower or "cache" in code_lower
+        # Look for memoization patterns, 2D arrays, or DP keywords
+        return ("memo" in code_lower or "cache" in code_lower or 
+                "dp" in code_lower or "dynamic" in code_lower)
     
-    def _has_greedy_pattern(self, analysis: Dict) -> bool:
+    def _has_greedy_pattern(self, analysis: Dict, code_lower: str) -> bool:
         """Check if code uses greedy pattern"""
         # Look for sorting followed by iteration
-        imports = analysis.get("imports", [])
-        has_sort = any("sort" in str(imp).lower() for imp in imports)
-        return has_sort
+        imports = str(analysis.get("imports", [])).lower()
+        has_sort = "sort" in imports or "sorted" in code_lower
+        return has_sort and "greedy" not in code_lower  # Avoid false positives
+    
+    def _has_binary_search_pattern(self, analysis: Dict, code_lower: str) -> bool:
+        """Check if code uses binary search pattern"""
+        return ("binary" in code_lower and "search" in code_lower) or \
+               ("bisect" in code_lower) or \
+               ("left" in code_lower and "right" in code_lower and 
+                "mid" in code_lower and "//" in code_lower)
+    
+    def _has_two_pointers_pattern(self, analysis: Dict, code_lower: str) -> bool:
+        """Check if code uses two pointers pattern"""
+        # Look for two pointer variables and pointer movement
+        return ("left" in code_lower and "right" in code_lower) or \
+               ("i" in code_lower and "j" in code_lower and 
+                "pointer" in code_lower or "two" in code_lower)
+    
+    def _has_sliding_window_pattern(self, analysis: Dict, code_lower: str) -> bool:
+        """Check if code uses sliding window pattern"""
+        return ("window" in code_lower or "sliding" in code_lower) or \
+               ("left" in code_lower and "right" in code_lower and 
+                "while" in str(analysis.get("control_flow", [])).lower())
+    
+    def _estimate_time_complexity(self, analysis: Dict) -> str:
+        """Estimate time complexity based on code structure"""
+        control_flow = analysis.get("control_flow", [])
+        nested_loops = sum(1 for cf in control_flow if "loop" in cf.lower())
+        
+        if nested_loops >= 3:
+            return "O(n³) or worse"
+        elif nested_loops == 2:
+            return "O(n²)"
+        elif nested_loops == 1:
+            return "O(n)"
+        elif len(control_flow) > 0:
+            return "O(n)"
+        else:
+            return "O(1)"
+    
+    def _estimate_space_complexity(self, analysis: Dict) -> str:
+        """Estimate space complexity based on data structures"""
+        data_structures = analysis.get("data_structures", [])
+        ds_count = len(data_structures)
+        
+        if ds_count > 2:
+            return "O(n) or more"
+        elif ds_count > 0:
+            return "O(n)"
+        else:
+            return "O(1)"
 
 
 class CodeStructureVisitor(ast.NodeVisitor):

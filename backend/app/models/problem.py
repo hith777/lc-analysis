@@ -11,7 +11,7 @@ class Problem(Base):
     title = Column(String, nullable=False, index=True)
     description = Column(Text, nullable=False)
     difficulty = Column(Enum(Difficulty), nullable=False, index=True)
-    tags = Column(ARRAY(String), default=[])
+    tags = Column(ARRAY(String), default=list)
     concept_type = Column(Enum(ConceptType), nullable=False, index=True)
     test_cases = Column(Text)  # JSON string of test cases
     constraints = Column(Text)  # Problem constraints

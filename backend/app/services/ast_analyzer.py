@@ -139,8 +139,8 @@ class ASTAnalyzer:
         """Check if code uses two pointers pattern"""
         # Look for two pointer variables and pointer movement
         return ("left" in code_lower and "right" in code_lower) or \
-               ("i" in code_lower and "j" in code_lower and 
-                "pointer" in code_lower or "two" in code_lower)
+               (("i" in code_lower and "j" in code_lower and "pointer" in code_lower) or 
+                "two" in code_lower)
     
     def _has_sliding_window_pattern(self, analysis: Dict, code_lower: str) -> bool:
         """Check if code uses sliding window pattern"""

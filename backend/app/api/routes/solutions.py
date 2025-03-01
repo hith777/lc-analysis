@@ -1,14 +1,22 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
+import json
 from app.db.database import get_db
 from app.schemas.solution import SolutionCreate, SolutionResponse, SolutionList
-from app.models.solution import Solution, SolutionStatus
+from app.models.solution import Solution, SolutionStatus, Attempt
 from app.models.problem import Problem
+from app.models.analysis import Pattern, PatternType
 from app.api.routes.auth import get_current_user
 from app.models.user import User
+from app.services.code_executor import CodeExecutor
+from app.services.pattern_detector import PatternDetector
+from app.services.concept_analyzer import ConceptAnalyzer
 
 router = APIRouter()
+code_executor = CodeExecutor()
+pattern_detector = PatternDetector()
+concept_analyzer = ConceptAnalyzer()
 
 
 @router.post("/", response_model=SolutionResponse, status_code=201)
@@ -22,18 +30,82 @@ async def submit_solution(
     if not problem:
         raise HTTPException(status_code=404, detail="Problem not found")
     
-    # Create solution (status will be determined by execution later)
+    # Parse test cases if available
+    test_cases = None
+    if problem.test_cases:
+        try:
+            test_cases = json.loads(problem.test_cases)
+        except json.JSONDecodeError:
+            test_cases = None
+    
+    # Execute the solution
+    execution_result = code_executor.execute_solution(solution.code, test_cases)
+    
+    # Determine status
+    status = execution_result.get("status", SolutionStatus.FAILED)
+    error_message = execution_result.get("error_message")
+    
+    # Detect patterns if solution failed
+    detected_patterns = []
+    if status == SolutionStatus.FAILED:
+        detected_patterns = pattern_detector.detect_patterns(
+            solution.code,
+            error_message
+        )
+        
+        # Track patterns in database
+        for pattern_info in detected_patterns:
+            pattern_type = pattern_info.get("type")
+            if pattern_type:
+                existing_pattern = db.query(Pattern).filter(
+                    Pattern.user_id == current_user.id,
+                    Pattern.pattern_type == pattern_type
+                ).first()
+                
+                if existing_pattern:
+                    existing_pattern.frequency += 1
+                else:
+                    new_pattern = Pattern(
+                        user_id=current_user.id,
+                        pattern_type=pattern_type,
+                        frequency=1,
+                        description=pattern_info.get("description")
+                    )
+                    db.add(new_pattern)
+    
+    # Create solution with execution results
     db_solution = Solution(
         user_id=current_user.id,
         problem_id=solution.problem_id,
         code=solution.code,
         language=solution.language,
         time_spent_seconds=solution.time_spent_seconds,
-        status=SolutionStatus.FAILED  # Default, will be updated after analysis
+        status=status,
+        execution_result=json.dumps(execution_result) if execution_result else None,
+        error_message=error_message
     )
     db.add(db_solution)
     db.commit()
     db.refresh(db_solution)
+    
+    # Create attempt record if failed
+    if status == SolutionStatus.FAILED:
+        # Count existing attempts for this solution
+        existing_attempts = db.query(Attempt).filter(Attempt.solution_id == db_solution.id).count()
+        attempt = Attempt(
+            solution_id=db_solution.id,
+            attempt_number=existing_attempts + 1,
+            error_message=error_message,
+            code_snapshot=solution.code
+        )
+        db.add(attempt)
+    
+    # Update concept gaps
+    concept_analyzer.update_concept_gaps(db, current_user.id)
+    
+    db.commit()
+    db.refresh(db_solution)
+    
     return db_solution
 
 

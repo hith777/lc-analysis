@@ -39,5 +39,25 @@ async def root():
 
 @app.get("/health")
 async def health_check():
-    return {"status": "healthy"}
+    """Health check endpoint with database connectivity check"""
+    from app.db.database import engine
+    from sqlalchemy import text
+    
+    health_status = {
+        "status": "healthy",
+        "api": "operational"
+    }
+    
+    # Check database connection
+    try:
+        with engine.connect() as conn:
+            result = conn.execute(text("SELECT 1"))
+            result.fetchone()
+        health_status["database"] = "connected"
+    except Exception as e:
+        health_status["status"] = "degraded"
+        health_status["database"] = "disconnected"
+        health_status["database_error"] = str(e)
+    
+    return health_status
 

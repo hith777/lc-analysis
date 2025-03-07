@@ -1,10 +1,11 @@
 import React from 'react'
+import ProblemBrowser from '../components/ProblemBrowser/ProblemBrowser'
 
 function Dashboard() {
   return (
     <div>
-      <h1>Dashboard</h1>
-      <p>Problem list will go here</p>
+      <h1>Problem Dashboard</h1>
+      <ProblemBrowser />
     </div>
   )
 }

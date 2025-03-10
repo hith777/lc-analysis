@@ -3,8 +3,9 @@ import './TimeTracker.css'
 
 // Simple in-memory time tracker for frontend
 const timers = {}
+const callbacks = {} // Store callbacks for time updates
 
-function TimeTracker({ problemId }) {
+function TimeTracker({ problemId, onTimeUpdate }) {
   const [elapsed, setElapsed] = useState(0)
   const [isRunning, setIsRunning] = useState(false)
 
@@ -13,6 +14,11 @@ function TimeTracker({ problemId }) {
     if (problemId) {
       TimeTracker.start(problemId)
       setIsRunning(true)
+      
+      // Register callback for time updates
+      if (onTimeUpdate) {
+        callbacks[problemId] = onTimeUpdate
+      }
     }
 
     // Update elapsed time every second
@@ -20,13 +26,22 @@ function TimeTracker({ problemId }) {
       if (problemId && TimeTracker.isRunning(problemId)) {
         const time = TimeTracker.getElapsed(problemId)
         setElapsed(time)
+        
+        // Call registered callback
+        if (callbacks[problemId]) {
+          callbacks[problemId](time)
+        }
       }
     }, 1000)
 
     return () => {
       clearInterval(interval)
+      // Clean up callback on unmount
+      if (problemId && callbacks[problemId]) {
+        delete callbacks[problemId]
+      }
     }
-  }, [problemId])
+  }, [problemId, onTimeUpdate])
 
   const formatTime = (seconds) => {
     const hrs = Math.floor(seconds / 3600)

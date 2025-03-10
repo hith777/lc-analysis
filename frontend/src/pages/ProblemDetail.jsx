@@ -15,6 +15,7 @@ function ProblemDetail() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [solutionResult, setSolutionResult] = useState(null)
+  const [timeSpent, setTimeSpent] = useState(0)
 
   useEffect(() => {
     fetchProblem()
@@ -47,15 +48,17 @@ function ProblemDetail() {
       setError(null)
       setSolutionResult(null)
 
-      // Time will be tracked by TimeTracker component
-      // For now, use a placeholder - in real implementation, get from TimeTracker
-      const timeSpent = 0
+      // Get elapsed time from TimeTracker
+      const elapsedTime = TimeTracker.getElapsed(parseInt(id)) || timeSpent || 0
+      
+      // Stop the timer
+      TimeTracker.stop(parseInt(id))
 
       const result = await solutionsAPI.submit({
         problem_id: parseInt(id),
         code: code,
         language: 'python',
-        time_spent_seconds: timeSpent,
+        time_spent_seconds: elapsedTime,
       })
 
       setSolutionResult(result)
@@ -143,7 +146,10 @@ function ProblemDetail() {
         <div className="editor-section">
           <div className="editor-header">
             <h2>Your Solution</h2>
-            <TimeTracker problemId={parseInt(id)} />
+            <TimeTracker 
+              problemId={parseInt(id)} 
+              onTimeUpdate={setTimeSpent}
+            />
           </div>
 
           <div className="editor-container">

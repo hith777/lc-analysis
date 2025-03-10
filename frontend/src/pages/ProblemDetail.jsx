@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import Editor from '@monaco-editor/react'
 import { problemsAPI, solutionsAPI } from '../services/api'
 import TimeTracker from '../components/TimeTracker/TimeTracker'
+import SolutionExplanation from '../components/SolutionExplanation/SolutionExplanation'
 import './ProblemDetail.css'
 
 function ProblemDetail() {
@@ -166,24 +167,29 @@ function ProblemDetail() {
           {error && <div className="error-message">{error}</div>}
 
           {solutionResult && (
-            <div
-              className="solution-result"
-              style={{ borderColor: getStatusColor(solutionResult.status) }}
-            >
-              <div className="result-header">
-                <strong>Status: </strong>
-                <span
-                  style={{ color: getStatusColor(solutionResult.status) }}
-                >
-                  {solutionResult.status?.toUpperCase()}
-                </span>
-              </div>
-              {solutionResult.error_message && (
-                <div className="error-details">
-                  {solutionResult.error_message}
+            <>
+              <div
+                className="solution-result"
+                style={{ borderColor: getStatusColor(solutionResult.status) }}
+              >
+                <div className="result-header">
+                  <strong>Status: </strong>
+                  <span
+                    style={{ color: getStatusColor(solutionResult.status) }}
+                  >
+                    {solutionResult.status?.toUpperCase()}
+                  </span>
                 </div>
+                {solutionResult.error_message && (
+                  <div className="error-details">
+                    {solutionResult.error_message}
+                  </div>
+                )}
+              </div>
+              {solutionResult.id && (
+                <SolutionExplanation solutionId={solutionResult.id} />
               )}
-            </div>
+            </>
           )}
 
           <div className="editor-actions">

@@ -1,0 +1,37 @@
+.dashboard {
+  width: 100%;
+}
+
+.dashboard-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.dashboard-tabs button {
+  padding: 0.75rem 1.5rem;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  font-size: 1rem;
+  font-weight: 500;
+  color: #666;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+  margin-bottom: -2px;
+}
+
+.dashboard-tabs button:hover {
+  color: #2c3e50;
+}
+
+.dashboard-tabs button.active {
+  color: #2c3e50;
+  border-bottom-color: #2c3e50;
+}
+
+.dashboard-content {
+  width: 100%;
+}
+

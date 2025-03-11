@@ -1,11 +1,35 @@
-import React from 'react'
+import React, { useState } from 'react'
 import ProblemBrowser from '../components/ProblemBrowser/ProblemBrowser'
+import SolutionsHistory from '../components/SolutionsHistory/SolutionsHistory'
+import './Dashboard.css'
 
 function Dashboard() {
+  const [activeTab, setActiveTab] = useState('problems')
+
   return (
-    <div>
-      <h1>Problem Dashboard</h1>
-      <ProblemBrowser />
+    <div className="dashboard">
+      <h1>Dashboard</h1>
+      <div className="dashboard-tabs">
+        <button
+          className={activeTab === 'problems' ? 'active' : ''}
+          onClick={() => setActiveTab('problems')}
+        >
+          Problems
+        </button>
+        <button
+          className={activeTab === 'solutions' ? 'active' : ''}
+          onClick={() => setActiveTab('solutions')}
+        >
+          My Solutions
+        </button>
+      </div>
+      <div className="dashboard-content">
+        {activeTab === 'problems' ? (
+          <ProblemBrowser />
+        ) : (
+          <SolutionsHistory />
+        )}
+      </div>
     </div>
   )
 }

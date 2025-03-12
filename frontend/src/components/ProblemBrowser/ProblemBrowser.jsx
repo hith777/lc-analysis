@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { problemsAPI } from '../../services/api'
+import LoadingSpinner from '../LoadingSpinner/LoadingSpinner'
 import './ProblemBrowser.css'
 
 function ProblemBrowser() {
@@ -54,7 +55,7 @@ function ProblemBrowser() {
   }
 
   if (loading) {
-    return <div className="loading">Loading problems...</div>
+    return <LoadingSpinner message="Loading problems..." />
   }
 
   if (error) {

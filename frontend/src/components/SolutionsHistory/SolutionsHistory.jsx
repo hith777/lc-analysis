@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { solutionsAPI } from '../../services/api'
 import { format } from 'date-fns'
+import LoadingSpinner from '../LoadingSpinner/LoadingSpinner'
 import './SolutionsHistory.css'
 
 function SolutionsHistory({ problemId = null }) {
@@ -57,7 +58,7 @@ function SolutionsHistory({ problemId = null }) {
   }
 
   if (loading) {
-    return <div className="loading">Loading solutions...</div>
+    return <LoadingSpinner message="Loading solutions..." />
   }
 
   if (error) {

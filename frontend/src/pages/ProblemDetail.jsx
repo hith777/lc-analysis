@@ -4,6 +4,7 @@ import Editor from '@monaco-editor/react'
 import { problemsAPI, solutionsAPI } from '../services/api'
 import TimeTracker from '../components/TimeTracker/TimeTracker'
 import SolutionExplanation from '../components/SolutionExplanation/SolutionExplanation'
+import LoadingSpinner from '../components/LoadingSpinner/LoadingSpinner'
 import './ProblemDetail.css'
 
 function ProblemDetail() {
@@ -91,7 +92,7 @@ function ProblemDetail() {
   }
 
   if (loading) {
-    return <div className="loading">Loading problem...</div>
+    return <LoadingSpinner message="Loading problem..." />
   }
 
   if (error && !problem) {

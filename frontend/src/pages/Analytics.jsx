@@ -17,6 +17,7 @@ import {
   Line,
 } from 'recharts'
 import { analysisAPI } from '../services/api'
+import LoadingSpinner from '../components/LoadingSpinner/LoadingSpinner'
 import './Analytics.css'
 
 function Analytics() {
@@ -89,7 +90,7 @@ function Analytics() {
   }
 
   if (loading) {
-    return <div className="loading">Loading analytics...</div>
+    return <LoadingSpinner message="Loading analytics..." />
   }
 
   if (error) {

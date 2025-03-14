@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { problemsAPI } from '../../services/api'
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner'
+import { DIFFICULTY_COLORS, CONCEPT_TYPES } from '../../constants'
 import './ProblemBrowser.css'
 
 function ProblemBrowser() {
@@ -42,16 +43,7 @@ function ProblemBrowser() {
   }
 
   const getDifficultyColor = (difficulty) => {
-    switch (difficulty?.toLowerCase()) {
-      case 'easy':
-        return '#4caf50'
-      case 'medium':
-        return '#ff9800'
-      case 'hard':
-        return '#f44336'
-      default:
-        return '#666'
-    }
+    return DIFFICULTY_COLORS[difficulty?.toLowerCase()] || '#666'
   }
 
   if (loading) {
@@ -124,7 +116,7 @@ function ProblemBrowser() {
               </div>
               <div className="problem-meta">
                 <span className="concept-tag">
-                  {problem.concept_type?.replace(/_/g, ' ')}
+                  {CONCEPT_TYPES[problem.concept_type?.toLowerCase()] || problem.concept_type?.replace(/_/g, ' ')}
                 </span>
                 {problem.tags && problem.tags.length > 0 && (
                   <div className="tags">

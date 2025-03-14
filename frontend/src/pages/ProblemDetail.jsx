@@ -5,6 +5,7 @@ import { problemsAPI, solutionsAPI } from '../services/api'
 import TimeTracker from '../components/TimeTracker/TimeTracker'
 import SolutionExplanation from '../components/SolutionExplanation/SolutionExplanation'
 import LoadingSpinner from '../components/LoadingSpinner/LoadingSpinner'
+import { DIFFICULTY_COLORS, STATUS_COLORS, EDITOR_DEFAULTS } from '../constants'
 import './ProblemDetail.css'
 
 function ProblemDetail() {
@@ -79,16 +80,7 @@ function ProblemDetail() {
   }
 
   const getStatusColor = (status) => {
-    switch (status) {
-      case 'solved':
-        return '#4caf50'
-      case 'failed':
-        return '#f44336'
-      case 'partial':
-        return '#ff9800'
-      default:
-        return '#666'
-    }
+    return STATUS_COLORS[status?.toLowerCase()] || STATUS_COLORS.default
   }
 
   if (loading) {
@@ -112,12 +104,7 @@ function ProblemDetail() {
             <span
               className="difficulty-badge"
               style={{
-                color:
-                  problem.difficulty === 'easy'
-                    ? '#4caf50'
-                    : problem.difficulty === 'medium'
-                    ? '#ff9800'
-                    : '#f44336',
+                color: DIFFICULTY_COLORS[problem.difficulty?.toLowerCase()] || '#666',
               }}
             >
               {problem.difficulty}
@@ -156,13 +143,13 @@ function ProblemDetail() {
           <div className="editor-container">
             <Editor
               height="500px"
-              defaultLanguage="python"
+              defaultLanguage={EDITOR_DEFAULTS.language}
               value={code}
               onChange={(value) => setCode(value || '')}
-              theme="vs-dark"
+              theme={EDITOR_DEFAULTS.theme}
               options={{
-                minimap: { enabled: false },
-                fontSize: 14,
+                minimap: { enabled: EDITOR_DEFAULTS.minimap },
+                fontSize: EDITOR_DEFAULTS.fontSize,
                 lineNumbers: 'on',
                 roundedSelection: false,
                 scrollBeyondLastLine: false,

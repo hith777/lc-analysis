@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { solutionsAPI } from '../../services/api'
 import { format } from 'date-fns'
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner'
+import { STATUS_COLORS, TIME_FORMATS, ROUTES } from '../../constants'
 import './SolutionsHistory.css'
 
 function SolutionsHistory({ problemId = null }) {
@@ -30,16 +31,7 @@ function SolutionsHistory({ problemId = null }) {
   }
 
   const getStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
-      case 'solved':
-        return '#4caf50'
-      case 'failed':
-        return '#f44336'
-      case 'partial':
-        return '#ff9800'
-      default:
-        return '#666'
-    }
+    return STATUS_COLORS[status?.toLowerCase()] || STATUS_COLORS.default
   }
 
   const formatTime = (seconds) => {
@@ -79,7 +71,7 @@ function SolutionsHistory({ problemId = null }) {
               <div className="solution-meta">
                 {!problemId && (
                   <Link
-                    to={`/problems/${solution.problem_id}`}
+                    to={ROUTES.PROBLEM_DETAIL(solution.problem_id)}
                     className="solution-link"
                   >
                     Problem #{solution.problem_id}
@@ -88,7 +80,7 @@ function SolutionsHistory({ problemId = null }) {
                 <span className="solution-date">
                   {format(
                     new Date(solution.submitted_at),
-                    'MMM dd, yyyy HH:mm'
+                    TIME_FORMATS.LONG
                   )}
                 </span>
               </div>

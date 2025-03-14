@@ -6,6 +6,7 @@ import TimeTracker from '../components/TimeTracker/TimeTracker'
 import SolutionExplanation from '../components/SolutionExplanation/SolutionExplanation'
 import LoadingSpinner from '../components/LoadingSpinner/LoadingSpinner'
 import { DIFFICULTY_COLORS, STATUS_COLORS, EDITOR_DEFAULTS } from '../constants'
+import { getStatusColor } from '../utils'
 import './ProblemDetail.css'
 
 function ProblemDetail() {
@@ -79,9 +80,6 @@ function ProblemDetail() {
     }
   }
 
-  const getStatusColor = (status) => {
-    return STATUS_COLORS[status?.toLowerCase()] || STATUS_COLORS.default
-  }
 
   if (loading) {
     return <LoadingSpinner message="Loading problem..." />
@@ -164,12 +162,12 @@ function ProblemDetail() {
             <>
               <div
                 className="solution-result"
-                style={{ borderColor: getStatusColor(solutionResult.status) }}
+                style={{ borderColor: getStatusColor(solutionResult.status, STATUS_COLORS) }}
               >
                 <div className="result-header">
                   <strong>Status: </strong>
                   <span
-                    style={{ color: getStatusColor(solutionResult.status) }}
+                    style={{ color: getStatusColor(solutionResult.status, STATUS_COLORS) }}
                   >
                     {solutionResult.status?.toUpperCase()}
                   </span>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { analysisAPI } from '../../services/api'
+import { formatPatternType, formatConceptType } from '../../utils'
 import './SolutionExplanation.css'
 
 function SolutionExplanation({ solutionId }) {
@@ -50,7 +51,7 @@ function SolutionExplanation({ solutionId }) {
             <h4>Identified Patterns:</h4>
             <ul className="patterns-list">
               {explanation.identified_patterns.map((pattern, idx) => (
-                <li key={idx}>{pattern.replace(/_/g, ' ')}</li>
+                <li key={idx}>{formatPatternType(pattern)}</li>
               ))}
             </ul>
           </div>
@@ -63,7 +64,7 @@ function SolutionExplanation({ solutionId }) {
             <div className="concepts-tags">
               {explanation.suggested_concepts.map((concept, idx) => (
                 <span key={idx} className="concept-tag">
-                  {concept.replace(/_/g, ' ')}
+                  {formatConceptType(concept)}
                 </span>
               ))}
             </div>

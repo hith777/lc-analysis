@@ -4,6 +4,7 @@ import { solutionsAPI } from '../../services/api'
 import { format } from 'date-fns'
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner'
 import { STATUS_COLORS, TIME_FORMATS, ROUTES } from '../../constants'
+import { formatTime, getStatusColor, truncateText } from '../../utils'
 import './SolutionsHistory.css'
 
 function SolutionsHistory({ problemId = null }) {
@@ -30,23 +31,8 @@ function SolutionsHistory({ problemId = null }) {
     }
   }
 
-  const getStatusColor = (status) => {
-    return STATUS_COLORS[status?.toLowerCase()] || STATUS_COLORS.default
-  }
-
-  const formatTime = (seconds) => {
-    if (!seconds) return 'N/A'
-    const hrs = Math.floor(seconds / 3600)
-    const mins = Math.floor((seconds % 3600) / 60)
-    const secs = Math.floor(seconds % 60)
-
-    if (hrs > 0) {
-      return `${hrs}h ${mins}m ${secs}s`
-    } else if (mins > 0) {
-      return `${mins}m ${secs}s`
-    } else {
-      return `${secs}s`
-    }
+  const getStatusColorForSolution = (status) => {
+    return getStatusColor(status, STATUS_COLORS, STATUS_COLORS.default)
   }
 
   if (loading) {
@@ -86,7 +72,7 @@ function SolutionsHistory({ problemId = null }) {
               </div>
               <span
                 className="solution-status"
-                style={{ color: getStatusColor(solution.status) }}
+                style={{ color: getStatusColorForSolution(solution.status) }}
               >
                 {solution.status?.toUpperCase()}
               </span>
@@ -106,14 +92,12 @@ function SolutionsHistory({ problemId = null }) {
             {solution.error_message && (
               <div className="solution-error">
                 <strong>Error: </strong>
-                {solution.error_message.substring(0, 200)}
-                {solution.error_message.length > 200 && '...'}
+                {truncateText(solution.error_message, 200)}
               </div>
             )}
             <div className="solution-code-preview">
               <pre>
-                {solution.code.substring(0, 150)}
-                {solution.code.length > 150 && '...'}
+                {truncateText(solution.code, 150)}
               </pre>
             </div>
           </div>

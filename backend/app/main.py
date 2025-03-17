@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.db.database import engine, Base
 from app.api.routes import auth, problems, solutions, analysis
 from app.core.logging_config import setup_logging
+from app.middleware.logging_middleware import LoggingMiddleware
 
 # Setup logging
 setup_logging(log_level="INFO")
@@ -15,6 +16,9 @@ app = FastAPI(
     description="A platform that analyzes how you solve problems, not just whether you solved them",
     version="1.0.0"
 )
+
+# Request logging middleware (must be first)
+app.add_middleware(LoggingMiddleware)
 
 # CORS middleware for React frontend
 app.add_middleware(

@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Enum
 from sqlalchemy.orm import relationship
-from sqlalchemy.sql import func
+from sqlalchemy.sql import func, text
 from app.db.database import Base
 from app.models.enums import ConceptType, PatternType
 
@@ -25,7 +25,7 @@ class Pattern(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     pattern_type = Column(Enum(PatternType), nullable=False, index=True)
-    frequency = Column(Integer, default=1)
+    frequency = Column(Integer, nullable=False, server_default=text('1'), default=1)
     first_detected = Column(DateTime(timezone=True), server_default=func.now())
     last_detected = Column(DateTime(timezone=True), onupdate=func.now())
     description = Column(String)  # Additional context about the pattern

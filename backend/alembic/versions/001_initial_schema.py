@@ -108,7 +108,7 @@ def upgrade() -> None:
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('user_id', sa.Integer(), nullable=False),
         sa.Column('pattern_type', sa.Enum('OFF_BY_ONE', 'INFINITE_LOOP', 'WRONG_DATA_STRUCTURE', 'MISSING_EDGE_CASE', 'TIME_COMPLEXITY', 'SPACE_COMPLEXITY', 'LOGIC_ERROR', 'INDEX_ERROR', 'TYPE_ERROR', name='patterntype'), nullable=False),
-        sa.Column('frequency', sa.Integer(), nullable=True),
+        sa.Column('frequency', sa.Integer(), nullable=False, server_default=sa.text('1')),
         sa.Column('first_detected', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
         sa.Column('last_detected', sa.DateTime(timezone=True), nullable=True),
         sa.Column('description', sa.String(), nullable=True),

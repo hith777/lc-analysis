@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from sqlalchemy.sql import func
 from typing import List, Optional
 import json
 from app.db.database import get_db
@@ -64,6 +65,7 @@ async def submit_solution(
                 
                 if existing_pattern:
                     existing_pattern.frequency += 1
+                    existing_pattern.last_detected = func.now()
                 else:
                     new_pattern = Pattern(
                         user_id=current_user.id,

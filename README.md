@@ -266,6 +266,29 @@ DEBUG=True
 
 Configured via Vite - API proxy automatically routes `/api` to backend.
 
+## Testing
+
+See [TESTING.md](TESTING.md) for comprehensive testing instructions including:
+- API endpoint testing with curl
+- Frontend user flow testing
+- Feature-specific testing
+- Integration testing
+- Error case testing
+- Performance testing
+
+Quick test:
+```bash
+# Start services
+make up
+
+# Run migrations and seed data
+make migrate
+make seed
+
+# Test health endpoint
+curl http://localhost:8000/health
+```
+
 ## Troubleshooting
 
 ### Database Connection Issues

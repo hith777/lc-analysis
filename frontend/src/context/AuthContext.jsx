@@ -18,10 +18,38 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
 
   useEffect(() => {
-    // Check if user is logged in on mount
-    const checkAuth = () => {
+    // Check if user is logged in on mount and validate token
+    const checkAuth = async () => {
       const token = localStorage.getItem('token')
-      setIsAuthenticated(!!token)
+      if (token) {
+        // Token exists, set as authenticated
+        // If token is invalid, the API interceptor will clear it on the next request
+        setIsAuthenticated(true)
+        // Try to get username from token (basic check)
+        // In a real app, you'd call /auth/me to validate and get user info
+        try {
+          // Decode JWT token to get username (basic validation)
+          const payload = JSON.parse(atob(token.split('.')[1]))
+          if (payload.sub && payload.exp && payload.exp * 1000 > Date.now()) {
+            setUser({ username: payload.sub })
+            setIsAuthenticated(true)
+          } else {
+            // Token expired
+            localStorage.removeItem('token')
+            setIsAuthenticated(false)
+            setUser(null)
+          }
+        } catch (error) {
+          // Invalid token format, clear it
+          console.error('Invalid token format:', error)
+          localStorage.removeItem('token')
+          setIsAuthenticated(false)
+          setUser(null)
+        }
+      } else {
+        setIsAuthenticated(false)
+        setUser(null)
+      }
       setLoading(false)
     }
 

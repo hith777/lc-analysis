@@ -57,7 +57,12 @@ function ProblemBrowser() {
   return (
     <div className="problem-browser">
       <div className="browser-header">
-        <h2>Problems</h2>
+        <div className="browser-title-section">
+          <h2>Problems</h2>
+          <Link to="/problems/new" className="btn-add-problem">
+            + Add Problem
+          </Link>
+        </div>
         <div className="filters">
           <input
             type="text"

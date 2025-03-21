@@ -9,10 +9,11 @@ export default defineConfig({
     proxy: {
       '/api': {
         // Use Docker service name 'backend' for container-to-container communication
-        // For local development outside Docker, change this to 'http://localhost:8000'
+        // The browser sends requests to /api/*, Vite proxy forwards to backend:8000/api/*
         target: 'http://backend:8000',
         changeOrigin: true,
         secure: false,
+        rewrite: (path) => path, // Keep /api prefix
       }
     }
   }

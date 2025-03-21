@@ -26,89 +26,102 @@ async def submit_solution(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    # Verify problem exists
-    problem = db.query(Problem).filter(Problem.id == solution.problem_id).first()
-    if not problem:
-        raise HTTPException(status_code=404, detail="Problem not found")
-    
-    # Parse test cases if available
-    test_cases = None
-    if problem.test_cases:
-        try:
-            test_cases = json.loads(problem.test_cases)
-        except json.JSONDecodeError:
-            test_cases = None
-    
-    # Execute the solution
-    execution_result = code_executor.execute_solution(solution.code, test_cases)
-    
-    # Determine status
-    status = execution_result.get("status", SolutionStatus.FAILED)
-    error_message = execution_result.get("error_message")
-    
-    # Detect patterns if solution failed
-    detected_patterns = []
-    if status == SolutionStatus.FAILED:
-        detected_patterns = pattern_detector.detect_patterns(
-            solution.code,
-            error_message
-        )
+    try:
+        # Verify problem exists
+        problem = db.query(Problem).filter(Problem.id == solution.problem_id).first()
+        if not problem:
+            raise HTTPException(status_code=404, detail="Problem not found")
         
-        # Track patterns in database
-        for pattern_info in detected_patterns:
-            pattern_type = pattern_info.get("type")
-            if pattern_type:
-                existing_pattern = db.query(Pattern).filter(
-                    Pattern.user_id == current_user.id,
-                    Pattern.pattern_type == pattern_type
-                ).first()
-                
-                if existing_pattern:
-                    existing_pattern.frequency += 1
-                    existing_pattern.last_detected = func.now()
-                else:
-                    new_pattern = Pattern(
-                        user_id=current_user.id,
-                        pattern_type=pattern_type,
-                        frequency=1,
-                        description=pattern_info.get("description")
-                    )
-                    db.add(new_pattern)
-    
-    # Create solution with execution results
-    db_solution = Solution(
-        user_id=current_user.id,
-        problem_id=solution.problem_id,
-        code=solution.code,
-        language=solution.language,
-        time_spent_seconds=solution.time_spent_seconds,
-        status=status,
-        execution_result=json.dumps(execution_result) if execution_result else None,
-        error_message=error_message
-    )
-    db.add(db_solution)
-    db.commit()
-    db.refresh(db_solution)
-    
-    # Create attempt record if failed
-    if status == SolutionStatus.FAILED:
-        # Count existing attempts for this solution
-        existing_attempts = db.query(Attempt).filter(Attempt.solution_id == db_solution.id).count()
-        attempt = Attempt(
-            solution_id=db_solution.id,
-            attempt_number=existing_attempts + 1,
-            error_message=error_message,
-            code_snapshot=solution.code
+        # Parse test cases if available
+        test_cases = None
+        if problem.test_cases:
+            try:
+                test_cases = json.loads(problem.test_cases)
+            except json.JSONDecodeError:
+                test_cases = None
+        
+        # Execute the solution
+        execution_result = code_executor.execute_solution(solution.code, test_cases)
+        
+        # Determine status
+        status = execution_result.get("status", SolutionStatus.FAILED)
+        error_message = execution_result.get("error_message")
+        
+        # Detect patterns if solution failed
+        detected_patterns = []
+        if status == SolutionStatus.FAILED:
+            detected_patterns = pattern_detector.detect_patterns(
+                solution.code,
+                error_message
+            )
+            
+            # Track patterns in database
+            for pattern_info in detected_patterns:
+                pattern_type = pattern_info.get("type")
+                if pattern_type:
+                    existing_pattern = db.query(Pattern).filter(
+                        Pattern.user_id == current_user.id,
+                        Pattern.pattern_type == pattern_type
+                    ).first()
+                    
+                    if existing_pattern:
+                        existing_pattern.frequency += 1
+                        existing_pattern.last_detected = func.now()
+                    else:
+                        new_pattern = Pattern(
+                            user_id=current_user.id,
+                            pattern_type=pattern_type,
+                            frequency=1,
+                            description=pattern_info.get("description")
+                        )
+                        db.add(new_pattern)
+        
+        # Create solution with execution results
+        db_solution = Solution(
+            user_id=current_user.id,
+            problem_id=solution.problem_id,
+            code=solution.code,
+            language=solution.language,
+            time_spent_seconds=solution.time_spent_seconds,
+            status=status,
+            execution_result=json.dumps(execution_result) if execution_result else None,
+            error_message=error_message
         )
-        db.add(attempt)
-    
-    # Update concept gaps
-    concept_analyzer.update_concept_gaps(db, current_user.id)
-    
-    db.commit()
-    db.refresh(db_solution)
-    
-    return db_solution
+        db.add(db_solution)
+        db.commit()
+        db.refresh(db_solution)
+        
+        # Create attempt record if failed
+        if status == SolutionStatus.FAILED:
+            # Count existing attempts for this solution
+            existing_attempts = db.query(Attempt).filter(Attempt.solution_id == db_solution.id).count()
+            attempt = Attempt(
+                solution_id=db_solution.id,
+                attempt_number=existing_attempts + 1,
+                error_message=error_message,
+                code_snapshot=solution.code
+            )
+            db.add(attempt)
+        
+        # Update concept gaps
+        concept_analyzer.update_concept_gaps(db, current_user.id)
+        
+        db.commit()
+        db.refresh(db_solution)
+        
+        return db_solution
+    except HTTPException:
+        # Re-raise HTTP exceptions as-is
+        raise
+    except Exception as e:
+        # Rollback database transaction on error
+        db.rollback()
+        # Log the error
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Error submitting solution: {str(e)}", exc_info=True)
+        # Return a proper error response
+        raise HTTPException(status_code=500, detail=f"Error executing solution: {str(e)}")
 
 
 @router.get("/", response_model=SolutionList)

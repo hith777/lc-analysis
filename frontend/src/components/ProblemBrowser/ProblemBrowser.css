@@ -6,9 +6,31 @@
   margin-bottom: 2rem;
 }
 
-.browser-header h2 {
+.browser-title-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 1rem;
+}
+
+.browser-header h2 {
+  margin: 0;
   color: #2c3e50;
+}
+
+.btn-add-problem {
+  display: inline-block;
+  padding: 0.75rem 1.5rem;
+  background-color: #2196f3;
+  color: white;
+  text-decoration: none;
+  border-radius: 4px;
+  font-weight: 600;
+  transition: background-color 0.2s;
+}
+
+.btn-add-problem:hover {
+  background-color: #1976d2;
 }
 
 .filters {

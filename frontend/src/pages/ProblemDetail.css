@@ -3,15 +3,9 @@
 }
 
 .problem-content {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: 2rem;
-}
-
-@media (max-width: 1024px) {
-  .problem-content {
-    grid-template-columns: 1fr;
-  }
 }
 
 .problem-info {

@@ -1,6 +1,8 @@
 import axios from 'axios'
 
-const API_BASE_URL = '/api'
+// Use localhost:8000 directly since Vite proxy isn't working reliably
+// This works because backend port 8000 is exposed to the host machine
+const API_BASE_URL = 'http://localhost:8000/api'
 
 // Create axios instance with default config
 const api = axios.create({
@@ -10,13 +12,21 @@ const api = axios.create({
   },
 })
 
-// Request interceptor to add auth token
+// Request interceptor to add auth token and log requests
 api.interceptors.request.use(
   (config) => {
+    // Add auth token if available
     const token = localStorage.getItem('token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    
+    // Allow absolute URLs (we're using http://localhost:8000/api now)
+    // Only fix if we see backend:8000 (Docker service name that won't work in browser)
+    if (config.baseURL && config.baseURL.includes('backend:8000')) {
+      config.baseURL = 'http://localhost:8000/api'
+    }
+    
     return config
   },
   (error) => {
@@ -28,14 +38,27 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Log all errors for debugging
-    console.error('API Error:', {
+    // Log all errors for debugging - check what URL axios actually used
+    console.error('[API] API Error:', {
       status: error.response?.status,
       statusText: error.response?.statusText,
       data: error.response?.data,
       message: error.message,
-      url: error.config?.url
+      url: error.config?.url,
+      baseURL: error.config?.baseURL,
+      method: error.config?.method,
+      fullURL: error.config?.baseURL && error.config?.url 
+        ? error.config.baseURL + error.config.url 
+        : error.config?.url,
+      requestURL: error.request?.responseURL || error.request?.url,
     })
+    
+    // Check if the error shows backend:8000
+    const errorString = JSON.stringify(error.config || {})
+    if (errorString.includes('backend:8000')) {
+      console.error('[API] CRITICAL: Error config contains backend:8000!')
+      console.error('[API] Full error config:', error.config)
+    }
     
     if (error.response?.status === 401) {
       // Unauthorized - clear token and notify AuthContext
@@ -136,7 +159,7 @@ export const problemsAPI = {
 // Solutions API
 export const solutionsAPI = {
   submit: async (solutionData) => {
-    const response = await api.post('/solutions', solutionData)
+    const response = await api.post('/solutions/', solutionData)
     return response.data
   },
 

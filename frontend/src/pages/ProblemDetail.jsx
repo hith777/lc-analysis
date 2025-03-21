@@ -22,9 +22,133 @@ function ProblemDetail() {
 
   useEffect(() => {
     fetchProblem()
-    // Initialize code template
-    setCode('def solve():\n    pass\n')
   }, [id])
+
+  useEffect(() => {
+    // Generate code template when problem is loaded
+    if (problem) {
+      const template = generateCodeTemplate(problem)
+      setCode(template)
+    }
+  }, [problem])
+
+  const generateCodeTemplate = (problem) => {
+    let params = []
+    
+    try {
+      // Try to parse test_cases or examples to extract parameter names
+      let testCasesData = null
+      
+      // Try test_cases first (more structured)
+      if (problem.test_cases) {
+        try {
+          testCasesData = JSON.parse(problem.test_cases)
+        } catch {
+          // Try to extract JSON array from text
+          const jsonMatch = problem.test_cases.match(/\[[\s\S]*\]/)
+          if (jsonMatch) {
+            testCasesData = JSON.parse(jsonMatch[0])
+          }
+        }
+      }
+      
+      // Fallback to examples if test_cases not available
+      if (!testCasesData && problem.examples) {
+        try {
+          testCasesData = JSON.parse(problem.examples)
+        } catch {
+          // Try to extract JSON array from text
+          const jsonMatch = problem.examples.match(/\[[\s\S]*\]/)
+          if (jsonMatch) {
+            testCasesData = JSON.parse(jsonMatch[0])
+          }
+        }
+      }
+      
+      // Extract parameters from parsed data
+      if (testCasesData) {
+        // Handle array of test cases
+        if (Array.isArray(testCasesData) && testCasesData.length > 0) {
+          const firstCase = testCasesData[0]
+          
+          // Format: { "input": { "param1": value, "param2": value }, "output": ... }
+          if (firstCase.input && typeof firstCase.input === 'object' && !Array.isArray(firstCase.input)) {
+            params = Object.keys(firstCase.input)
+          }
+          // Format: { "input": [value1, value2], "output": ... }
+          else if (firstCase.input && Array.isArray(firstCase.input)) {
+            // Can't determine param names from array, need to use generic
+            params = []
+          }
+          // Direct format: { "param1": value, "param2": value, "output": ... }
+          else {
+            // Check if it's a direct object with keys (excluding output/expected)
+            const excludeKeys = ['output', 'expected', 'result']
+            const keys = Object.keys(firstCase).filter(k => !excludeKeys.includes(k.toLowerCase()))
+            if (keys.length > 0) {
+              params = keys
+            }
+          }
+        }
+        // Handle single test case object (not in array)
+        else if (typeof testCasesData === 'object' && !Array.isArray(testCasesData)) {
+          if (testCasesData.input && typeof testCasesData.input === 'object' && !Array.isArray(testCasesData.input)) {
+            params = Object.keys(testCasesData.input)
+          }
+        }
+      }
+      
+      // If still no params, try to infer from description text
+      if (params.length === 0 && problem.description) {
+        const desc = problem.description.toLowerCase()
+        
+        // Look for common parameter patterns in the description
+        if (desc.match(/\b(array|list|nums)\b/)) {
+          if (desc.match(/\btarget\b/)) {
+            params = ['nums', 'target']
+          } else {
+            params = ['nums']
+          }
+        } else if (desc.match(/\bstring\b/)) {
+          params = ['s']
+        } else if (desc.match(/\b(head|linked list)\b/)) {
+          params = ['head']
+        } else if (desc.match(/\b(root|tree|node)\b/)) {
+          params = ['root']
+        } else if (desc.match(/\b(matrix|grid)\b/)) {
+          params = ['grid']
+        }
+      }
+      
+      // Last resort: if we couldn't extract parameters, check the input format
+      // and use appropriate generic parameters
+      if (params.length === 0) {
+        // Check if we have any test case data to determine input format
+        if (testCasesData) {
+          const firstCase = Array.isArray(testCasesData) ? testCasesData[0] : testCasesData
+          if (firstCase?.input) {
+            // If input exists but is an array, we can't determine param names
+            // Use *args for positional arguments
+            params = ['*args']
+          } else {
+            // If no input structure found, use **kwargs to accept any keyword arguments
+            params = ['**kwargs']
+          }
+        } else {
+          // No test case data at all - use **kwargs as it's most flexible
+          params = ['**kwargs']
+        }
+      }
+    } catch (err) {
+      console.warn('Error generating code template:', err)
+      // On any error, use generic parameters
+      params = ['*args', '**kwargs']
+    }
+    
+    // Generate function signature
+    const paramString = params.join(', ')
+    return `def solve(${paramString}):\n    # Your code here\n    pass\n`
+  }
 
   const fetchProblem = async () => {
     try {
@@ -61,7 +185,7 @@ function ProblemDetail() {
         problem_id: parseInt(id),
         code: code,
         language: 'python',
-        time_spent_seconds: elapsedTime,
+        time_spent_seconds: parseFloat(elapsedTime) || 0.0,
       })
 
       setSolutionResult(result)

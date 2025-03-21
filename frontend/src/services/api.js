@@ -28,10 +28,24 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Log all errors for debugging
+    console.error('API Error:', {
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      data: error.response?.data,
+      message: error.message,
+      url: error.config?.url
+    })
+    
     if (error.response?.status === 401) {
-      // Unauthorized - clear token and redirect to login
+      // Unauthorized - clear token and notify AuthContext
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      // Dispatch custom event to notify AuthContext
+      window.dispatchEvent(new Event('tokenRemoved'))
+      // Only redirect if we're not already on the login page
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }
@@ -61,9 +75,10 @@ export const authAPI = {
     
     if (response.data.access_token) {
       localStorage.setItem('token', response.data.access_token)
+      return response.data
     }
     
-    return response.data
+    throw new Error('No access token in response')
   },
 
   logout: () => {

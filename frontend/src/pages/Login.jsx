@@ -32,13 +32,23 @@ function Login() {
         result = await login(username, password)
       }
 
-      if (result.success) {
+      if (result && result.success) {
         navigate('/')
       } else {
-        setError(result.error || 'Authentication failed')
+        setError(result?.error || 'Authentication failed')
       }
     } catch (err) {
-      setError('An unexpected error occurred')
+      // Log the full error for debugging
+      console.error('Login/Register error:', err)
+      console.error('Error response:', err.response)
+      console.error('Error details:', err.response?.data)
+      
+      // Try to extract error message from various sources
+      const errorMsg = err.response?.data?.detail || 
+                       err.response?.data?.message || 
+                       err.message || 
+                       'An unexpected error occurred'
+      setError(errorMsg)
     } finally {
       setLoading(false)
     }
@@ -80,7 +90,18 @@ function Login() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              minLength={6}
             />
+            {isRegister && (
+              <div className="password-requirements">
+                <small>Password must:</small>
+                <ul>
+                  <li>Be at least 6 characters long</li>
+                  <li>Contain at least one number</li>
+                  <li>Contain at least one special character (!@#$%^&amp;*()_+-=[]{}|;:,.&lt;&gt;?)</li>
+                </ul>
+              </div>
+            )}
           </div>
           <button type="submit" disabled={loading} className="submit-button">
             {loading ? 'Loading...' : isRegister ? 'Register' : 'Login'}

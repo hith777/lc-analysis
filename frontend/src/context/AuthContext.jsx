@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect } from 'react'
 import { authAPI } from '../services/api'
+import api from '../services/api'
 
 const AuthContext = createContext(null)
 
@@ -18,22 +19,49 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     // Check if user is logged in on mount
-    const token = localStorage.getItem('token')
-    if (token) {
-      setIsAuthenticated(true)
-      // In a real app, you'd fetch user data here
-      // For now, we just check for token existence
+    const checkAuth = () => {
+      const token = localStorage.getItem('token')
+      setIsAuthenticated(!!token)
+      setLoading(false)
     }
-    setLoading(false)
+
+    checkAuth()
+
+    // Listen for storage changes (e.g., when token is cleared by interceptor)
+    const handleStorageChange = (e) => {
+      if (e.key === 'token') {
+        setIsAuthenticated(!!e.newValue)
+        if (!e.newValue) {
+          setUser(null)
+        }
+      }
+    }
+
+    window.addEventListener('storage', handleStorageChange)
+
+    // Also listen for custom event from API interceptor
+    const handleTokenRemoved = () => {
+      setIsAuthenticated(false)
+      setUser(null)
+    }
+    window.addEventListener('tokenRemoved', handleTokenRemoved)
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange)
+      window.removeEventListener('tokenRemoved', handleTokenRemoved)
+    }
   }, [])
 
   const login = async (username, password) => {
     try {
       const response = await authAPI.login(username, password)
-      setIsAuthenticated(true)
-      setUser({ username }) // In real app, fetch user data
+      if (response.access_token) {
+        setIsAuthenticated(true)
+        setUser({ username }) // In real app, fetch user data
+      }
       return { success: true, data: response }
     } catch (error) {
+      setIsAuthenticated(false)
       return {
         success: false,
         error: error.response?.data?.detail || 'Login failed',
@@ -46,13 +74,27 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.register(username, email, password)
       // Auto-login after registration
       const loginResponse = await authAPI.login(username, password)
-      setIsAuthenticated(true)
-      setUser({ username })
-      return { success: true, data: response }
+      if (loginResponse.access_token) {
+        setIsAuthenticated(true)
+        setUser({ username })
+      }
+      return { success: true, data: loginResponse }
     } catch (error) {
+      setIsAuthenticated(false)
+      // Log the full error for debugging
+      console.error('Registration error:', error)
+      console.error('Error response:', error.response)
+      console.error('Error response data:', error.response?.data)
+      
+      // Extract error message from response
+      const errorMessage = error.response?.data?.detail || 
+                          error.response?.data?.message || 
+                          error.message || 
+                          'Registration failed'
+      
       return {
         success: false,
-        error: error.response?.data?.detail || 'Registration failed',
+        error: errorMessage,
       }
     }
   }

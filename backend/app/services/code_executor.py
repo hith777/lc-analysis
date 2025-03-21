@@ -41,9 +41,14 @@ class CodeExecutor:
             - error_message: Error message if execution failed
             - execution_time: Time taken to execute
         """
+        # First validate syntax before attempting to run tests
+        syntax_check = self._validate_syntax(code)
+        if not syntax_check.get("syntax_valid", False):
+            return syntax_check
+        
         if not test_cases:
             # If no test cases, just check if code is syntactically valid
-            return self._validate_syntax(code)
+            return syntax_check
         
         # Create a temporary file for the code
         with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
@@ -82,12 +87,33 @@ class CodeExecutor:
                 "syntax_valid": True
             }
         except SyntaxError as e:
+            # Provide more detailed syntax error information
+            error_line = e.lineno or 0
+            error_text = e.text or ""
+            error_offset = e.offset or 0
+            
+            error_msg = f"Syntax error at line {error_line}: {e.msg}"
+            if error_text:
+                error_msg += f"\nLine {error_line}: {error_text.rstrip()}"
+                if error_offset:
+                    error_msg += f"\n{' ' * (error_offset - 1)}^"
+            
             return {
                 "status": SolutionStatus.FAILED,
                 "passed": 0,
                 "total": 0,
                 "results": [],
-                "error_message": f"Syntax error at line {e.lineno}: {e.msg}",
+                "error_message": error_msg,
+                "execution_time": 0,
+                "syntax_valid": False
+            }
+        except Exception as e:
+            return {
+                "status": SolutionStatus.FAILED,
+                "passed": 0,
+                "total": 0,
+                "results": [],
+                "error_message": f"Error validating syntax: {str(e)}",
                 "execution_time": 0,
                 "syntax_valid": False
             }
@@ -117,14 +143,20 @@ class CodeExecutor:
             execution_time = time.time() - start_time
             
             if result.returncode != 0:
-                # Execution failed
+                # Execution failed - get full error message
                 error_msg = result.stderr or result.stdout
+                # Include both stderr and stdout for better debugging
+                if result.stderr and result.stdout:
+                    error_msg = f"{result.stderr}\n\nSTDOUT:\n{result.stdout}"
+                elif result.stdout:
+                    error_msg = result.stdout
+                
                 return {
                     "status": SolutionStatus.FAILED,
                     "passed": 0,
                     "total": len(test_cases),
                     "results": [],
-                    "error_message": error_msg[:500],  # Limit error message length
+                    "error_message": error_msg[:1000],  # Increased limit for better debugging
                     "execution_time": round(execution_time, 3)
                 }
             
@@ -192,7 +224,8 @@ test_cases = {json.dumps(test_cases)}
 for i, test_case in enumerate(test_cases):
     try:
         input_data = test_case.get("input", {{}})
-        expected = test_case.get("expected")
+        # Support both "expected" and "output" fields
+        expected = test_case.get("expected") or test_case.get("output")
         
         # Call the solution function
         if isinstance(input_data, dict):
@@ -213,13 +246,16 @@ for i, test_case in enumerate(test_cases):
             "error": None
         }})
     except Exception as e:
+        import traceback
+        error_trace = traceback.format_exc()
         results.append({{
             "test_case": i + 1,
             "passed": False,
             "input": test_case.get("input", {{}}),
-            "expected": test_case.get("expected"),
+            "expected": test_case.get("expected") or test_case.get("output"),
             "actual": None,
-            "error": str(e)
+            "error": str(e),
+            "traceback": error_trace
         }})
 
 print(json.dumps(results))

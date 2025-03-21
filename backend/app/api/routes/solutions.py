@@ -43,9 +43,30 @@ async def submit_solution(
         # Execute the solution
         execution_result = code_executor.execute_solution(solution.code, test_cases)
         
-        # Determine status
-        status = execution_result.get("status", SolutionStatus.FAILED)
+        # Determine status - ensure it's a SolutionStatus enum
+        status_value = execution_result.get("status", SolutionStatus.FAILED)
+        # Convert to enum if it's a string
+        if isinstance(status_value, str):
+            try:
+                status = SolutionStatus(status_value)
+            except ValueError:
+                status = SolutionStatus.FAILED
+        elif isinstance(status_value, SolutionStatus):
+            status = status_value
+        else:
+            status = SolutionStatus.FAILED
+        
         error_message = execution_result.get("error_message")
+        
+        # Convert execution_result to JSON-serializable format
+        # Convert any SolutionStatus enums to their string values
+        execution_result_for_storage = {}
+        if execution_result:
+            for key, value in execution_result.items():
+                if isinstance(value, SolutionStatus):
+                    execution_result_for_storage[key] = value.value
+                else:
+                    execution_result_for_storage[key] = value
         
         # Detect patterns if solution failed
         detected_patterns = []
@@ -84,7 +105,7 @@ async def submit_solution(
             language=solution.language,
             time_spent_seconds=solution.time_spent_seconds,
             status=status,
-            execution_result=json.dumps(execution_result) if execution_result else None,
+            execution_result=json.dumps(execution_result_for_storage) if execution_result_for_storage else None,
             error_message=error_message
         )
         db.add(db_solution)

@@ -151,13 +151,23 @@ class ASTAnalyzer:
     def _estimate_time_complexity(self, analysis: Dict) -> str:
         """Estimate time complexity based on code structure"""
         control_flow = analysis.get("control_flow", [])
-        nested_loops = sum(1 for cf in control_flow if "loop" in cf.lower())
+        # Count only actual loops (for_loop, while_loop), not if statements
+        loops = [cf for cf in control_flow if "loop" in cf.lower()]
+        loop_count = len(loops)
         
-        if nested_loops >= 3:
+        # Check for hash map/dict usage which typically means O(n) with single loop
+        data_structures = analysis.get("data_structures", [])
+        has_dict = "dict" in data_structures or "set" in data_structures
+        
+        # Single loop with hash map is typically O(n)
+        if loop_count == 1 and has_dict:
+            return "O(n)"
+        # Nested loops
+        elif loop_count >= 3:
             return "O(n³) or worse"
-        elif nested_loops == 2:
+        elif loop_count == 2:
             return "O(n²)"
-        elif nested_loops == 1:
+        elif loop_count == 1:
             return "O(n)"
         elif len(control_flow) > 0:
             return "O(n)"

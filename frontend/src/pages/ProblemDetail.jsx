@@ -145,9 +145,9 @@ function ProblemDetail() {
       params = ['*args', '**kwargs']
     }
     
-    // Generate function signature
+    // Generate function signature with clear template
     const paramString = params.join(', ')
-    return `def solve(${paramString}):\n    # Your code here\n    pass\n`
+    return `def solve(${paramString}):\n    # Write your solution here\n    # Make sure all code is indented with 4 spaces (same level as this comment)\n    pass\n`
   }
 
   const fetchProblem = async () => {

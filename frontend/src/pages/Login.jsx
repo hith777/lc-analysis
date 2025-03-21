@@ -19,38 +19,75 @@ function Login() {
     setError('')
     setLoading(true)
 
+    const action = isRegister ? 'REGISTER' : 'LOGIN'
+    console.log(`[${action}] ========== FORM SUBMISSION ==========`)
+    console.log(`[${action}] Mode: ${isRegister ? 'Registration' : 'Login'}`)
+    console.log(`[${action}] Username:`, username)
+    if (isRegister) {
+      console.log(`[${action}] Email:`, email)
+    }
+    console.log(`[${action}] Password length:`, password?.length || 0, 'characters')
+
     try {
       let result
       if (isRegister) {
         if (!email) {
+          console.error(`[${action}] ❌ Validation error: Email is required`)
           setError('Email is required for registration')
           setLoading(false)
           return
         }
+        console.log(`[${action}] Calling register function...`)
         result = await register(username, email, password)
       } else {
+        console.log(`[${action}] Calling login function...`)
         result = await login(username, password)
       }
 
+      console.log(`[${action}] Result received:`, result)
       if (result && result.success) {
+        console.log(`[${action}] ✓ Success! Navigating to home page...`)
         navigate('/')
+      } else if (result) {
+        console.error(`[${action}] ❌ Failed with error:`, result.error)
+        setError(result.error || 'Authentication failed')
       } else {
-        setError(result?.error || 'Authentication failed')
+        // If result is undefined/null, there was an error
+        console.error(`[${action}] ❌ Failed: Result is null/undefined`)
+        setError('Authentication failed. Please try again.')
       }
     } catch (err) {
       // Log the full error for debugging
-      console.error('Login/Register error:', err)
-      console.error('Error response:', err.response)
-      console.error('Error details:', err.response?.data)
+      console.error(`[${action}] ❌ ========== EXCEPTION CAUGHT ==========`)
+      console.error(`[${action}] Exception type:`, err.constructor.name)
+      console.error(`[${action}] Exception message:`, err.message)
+      console.error(`[${action}] Full exception:`, err)
+      console.error(`[${action}] Error response:`, err.response)
+      console.error(`[${action}] Error details:`, err.response?.data)
+      console.error(`[${action}] =========================================`)
       
       // Try to extract error message from various sources
-      const errorMsg = err.response?.data?.detail || 
-                       err.response?.data?.message || 
-                       err.message || 
-                       'An unexpected error occurred'
+      let errorMsg = 'An unexpected error occurred'
+      if (err.response?.data) {
+        if (typeof err.response.data.detail === 'string') {
+          errorMsg = err.response.data.detail
+        } else if (Array.isArray(err.response.data.detail)) {
+          errorMsg = err.response.data.detail.map(e => {
+            if (typeof e === 'string') return e
+            return e.msg || JSON.stringify(e)
+          }).join(', ')
+        } else if (err.response.data.message) {
+          errorMsg = err.response.data.message
+        }
+      } else if (err.message) {
+        errorMsg = err.message
+      }
+      
+      console.error(`[${action}] Extracted error message:`, errorMsg)
       setError(errorMsg)
     } finally {
       setLoading(false)
+      console.log(`[${action}] Form submission completed (loading set to false)`)
     }
   }
 

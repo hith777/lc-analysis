@@ -59,24 +59,52 @@ async def general_exception_handler(request: Request, exc: Exception):
     # We need to check for it and let FastAPI handle it
     from fastapi import HTTPException
     
+    print(f"[EXCEPTION_HANDLER] ========== EXCEPTION CAUGHT ==========")
+    print(f"[EXCEPTION_HANDLER] Exception type: {type(exc).__name__}")
+    print(f"[EXCEPTION_HANDLER] Exception message: {str(exc)}")
+    print(f"[EXCEPTION_HANDLER] Request path: {request.url.path}")
+    print(f"[EXCEPTION_HANDLER] Request method: {request.method}")
+    
     if isinstance(exc, HTTPException):
-        # Re-raise to let FastAPI handle it with its default handler
-        # This ensures proper JSON response formatting
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={"detail": str(exc.detail)},
-            headers=exc.headers if hasattr(exc, 'headers') and exc.headers else {}
-        )
+        print(f"[EXCEPTION_HANDLER] HTTPException: {exc.status_code} - {exc.detail}")
+        # Return JSON response for HTTPException
+        try:
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={"detail": str(exc.detail)},
+                headers=exc.headers if hasattr(exc, 'headers') and exc.headers else {}
+            )
+        except Exception as e:
+            print(f"[EXCEPTION_HANDLER] Error creating JSONResponse for HTTPException: {e}")
+            # Fallback to plain text if JSON fails
+            from fastapi.responses import Response
+            return Response(
+                content=f"Error: {exc.detail}",
+                status_code=exc.status_code,
+                media_type="application/json"
+            )
     
     # Handle all other unexpected exceptions
     error_type = type(exc).__name__
     error_message = str(exc)
+    print(f"[EXCEPTION_HANDLER] Unhandled exception: {error_type}: {error_message}")
     logger.error(f"Unhandled exception: {error_type}: {error_message}", exc_info=True)
+    
     # Return detailed error for debugging
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": f"Internal server error: {error_type}: {error_message}"}
-    )
+    try:
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={"detail": f"Internal server error: {error_type}: {error_message}"}
+        )
+    except Exception as e:
+        print(f"[EXCEPTION_HANDLER] Error creating JSONResponse: {e}")
+        # Last resort: return plain text
+        from fastapi.responses import Response
+        return Response(
+            content=f"Internal server error: {error_type}: {error_message}",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            media_type="application/json"
+        )
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])

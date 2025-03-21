@@ -54,31 +54,54 @@ api.interceptors.response.use(
 // Auth API
 export const authAPI = {
   register: async (username, email, password) => {
-    const response = await api.post('/auth/register', {
-      username,
-      email,
-      password,
-    })
-    return response.data
+    console.log('[API] Making POST request to /auth/register')
+    console.log('[API] Request payload:', { username, email, passwordLength: password?.length || 0 })
+    try {
+      const response = await api.post('/auth/register', {
+        username,
+        email,
+        password,
+      })
+      console.log('[API] Register response status:', response.status)
+      console.log('[API] Register response data:', response.data)
+      return response.data
+    } catch (error) {
+      console.error('[API] Register request failed')
+      console.error('[API] Error:', error)
+      throw error // Re-throw to let the caller handle it
+    }
   },
 
   login: async (username, password) => {
+    console.log('[API] Making POST request to /auth/login')
+    console.log('[API] Request data:', { username, passwordLength: password?.length || 0 })
     const formData = new FormData()
     formData.append('username', username)
     formData.append('password', password)
 
-    const response = await api.post('/auth/login', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    })
-    
-    if (response.data.access_token) {
-      localStorage.setItem('token', response.data.access_token)
-      return response.data
+    try {
+      const response = await api.post('/auth/login', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      })
+      
+      console.log('[API] Login response status:', response.status)
+      console.log('[API] Login response data:', response.data)
+      
+      if (response.data.access_token) {
+        localStorage.setItem('token', response.data.access_token)
+        console.log('[API] Token stored in localStorage')
+        return response.data
+      }
+      
+      console.warn('[API] No access_token in login response')
+      throw new Error('No access token in response')
+    } catch (error) {
+      console.error('[API] Login request failed')
+      console.error('[API] Error:', error)
+      throw error // Re-throw to let the caller handle it
     }
-    
-    throw new Error('No access token in response')
   },
 
   logout: () => {

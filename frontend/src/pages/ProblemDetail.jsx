@@ -9,6 +9,86 @@ import { DIFFICULTY_COLORS, STATUS_COLORS, EDITOR_DEFAULTS } from '../constants'
 import { getStatusColor } from '../utils'
 import './ProblemDetail.css'
 
+// Component to display test case results
+function TestCaseResults({ executionResult }) {
+  let testResults = []
+  
+  try {
+    // execution_result is stored as JSON string in the database
+    const parsed = typeof executionResult === 'string' 
+      ? JSON.parse(executionResult) 
+      : executionResult
+    
+    // Check if we have results array
+    if (parsed.results && Array.isArray(parsed.results)) {
+      testResults = parsed.results
+    } else if (parsed.passed !== undefined) {
+      // If we just have pass/fail counts, show summary
+      return (
+        <div className="test-summary">
+          <p>
+            <strong>Test Results:</strong> {parsed.passed || 0} / {parsed.total || 0} test cases passed
+          </p>
+        </div>
+      )
+    }
+  } catch (err) {
+    console.error('Error parsing execution result:', err)
+    return null
+  }
+  
+  if (testResults.length === 0) {
+    return null
+  }
+  
+  return (
+    <div className="test-cases-results">
+      <h4>Test Case Results:</h4>
+      <div className="test-cases-list">
+        {testResults.map((result, idx) => (
+          <div 
+            key={idx} 
+            className={`test-case-item ${result.passed ? 'passed' : 'failed'}`}
+          >
+            <div className="test-case-header">
+              <strong>Test Case {result.test_case || idx + 1}:</strong>
+              <span className={`test-status ${result.passed ? 'passed' : 'failed'}`}>
+                {result.passed ? '✓ PASSED' : '✗ FAILED'}
+              </span>
+            </div>
+            
+            <div className="test-case-details">
+              <div className="test-detail-row">
+                <span className="test-label">Input:</span>
+                <pre className="test-value">{JSON.stringify(result.input, null, 2)}</pre>
+              </div>
+              
+              <div className="test-detail-row">
+                <span className="test-label">Expected:</span>
+                <pre className="test-value expected">{JSON.stringify(result.expected, null, 2)}</pre>
+              </div>
+              
+              <div className="test-detail-row">
+                <span className="test-label">Your Output:</span>
+                <pre className={`test-value ${result.passed ? 'passed' : 'failed'}`}>
+                  {JSON.stringify(result.actual, null, 2)}
+                </pre>
+              </div>
+              
+              {result.error && (
+                <div className="test-detail-row">
+                  <span className="test-label">Error:</span>
+                  <pre className="test-value error">{result.error}</pre>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function ProblemDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -300,6 +380,11 @@ function ProblemDetail() {
                   <div className="error-details">
                     {solutionResult.error_message}
                   </div>
+                )}
+                
+                {/* Display test case results if available */}
+                {solutionResult.execution_result && (
+                  <TestCaseResults executionResult={solutionResult.execution_result} />
                 )}
               </div>
               {solutionResult.id && (

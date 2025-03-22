@@ -125,6 +125,131 @@
   color: #c33;
 }
 
+.test-cases-results {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e0e0e0;
+}
+
+.test-cases-results h4 {
+  margin: 0 0 1rem 0;
+  color: #2c3e50;
+  font-size: 1.1rem;
+}
+
+.test-cases-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.test-case-item {
+  padding: 1rem;
+  border-radius: 4px;
+  border: 2px solid #e0e0e0;
+  background-color: #fafafa;
+}
+
+.test-case-item.passed {
+  border-color: #4caf50;
+  background-color: #f1f8f4;
+}
+
+.test-case-item.failed {
+  border-color: #f44336;
+  background-color: #fef5f5;
+}
+
+.test-case-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.test-status {
+  font-weight: 600;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.test-status.passed {
+  color: #4caf50;
+  background-color: #e8f5e9;
+}
+
+.test-status.failed {
+  color: #f44336;
+  background-color: #ffebee;
+}
+
+.test-case-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.test-detail-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.test-label {
+  font-weight: 600;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.test-value {
+  margin: 0;
+  padding: 0.75rem;
+  background-color: #fff;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.85rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.test-value.expected {
+  border-color: #2196f3;
+  background-color: #e3f2fd;
+}
+
+.test-value.passed {
+  border-color: #4caf50;
+  background-color: #e8f5e9;
+}
+
+.test-value.failed {
+  border-color: #f44336;
+  background-color: #ffebee;
+}
+
+.test-value.error {
+  border-color: #f44336;
+  background-color: #ffebee;
+  color: #c33;
+}
+
+.test-summary {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background-color: #f5f5f5;
+  border-radius: 4px;
+}
+
+.test-summary p {
+  margin: 0;
+  color: #555;
+}
+
 .editor-actions {
   display: flex;
   justify-content: flex-end;

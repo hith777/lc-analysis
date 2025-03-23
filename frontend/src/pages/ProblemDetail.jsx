@@ -270,12 +270,8 @@ function ProblemDetail() {
 
       setSolutionResult(result)
       
-      if (result.status === 'solved') {
-        // Navigate to analytics or show success message
-        setTimeout(() => {
-          navigate('/')
-        }, 2000)
-      }
+      // Don't auto-redirect - let user see the results
+      // They can manually navigate if they want
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to submit solution')
       console.error(err)

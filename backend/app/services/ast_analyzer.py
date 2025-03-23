@@ -151,6 +151,11 @@ class ASTAnalyzer:
     def _estimate_time_complexity(self, analysis: Dict) -> str:
         """Estimate time complexity based on code structure"""
         control_flow = analysis.get("control_flow", [])
+        complexity_info = analysis.get("complexity", {})
+        
+        # Get actual maximum nesting depth
+        max_depth = complexity_info.get("max_depth", 0)
+        
         # Count only actual loops (for_loop, while_loop), not if statements
         loops = [cf for cf in control_flow if "loop" in cf.lower()]
         loop_count = len(loops)
@@ -159,17 +164,30 @@ class ASTAnalyzer:
         data_structures = analysis.get("data_structures", [])
         has_dict = "dict" in data_structures or "set" in data_structures
         
-        # Single loop with hash map is typically O(n)
-        if loop_count == 1 and has_dict:
+        # Use max_depth to better estimate complexity
+        # max_depth of 1 = single loop, 2 = nested loops, etc.
+        
+        # Single loop (max_depth == 1) with hash map is O(n)
+        if loop_count == 1 and has_dict and max_depth <= 1:
             return "O(n)"
-        # Nested loops
+        # Single loop without hash map
+        elif loop_count == 1 and max_depth <= 1:
+            return "O(n)"
+        # Nested loops - use max_depth to determine complexity
+        elif max_depth >= 3:
+            return "O(n³) or worse"
+        elif max_depth == 2:
+            return "O(n²)"
+        # Multiple loops but same depth (sequential, not nested)
+        elif loop_count > 1 and max_depth <= 1:
+            # Sequential loops are still O(n) if each is O(n)
+            return "O(n)"
         elif loop_count >= 3:
             return "O(n³) or worse"
         elif loop_count == 2:
             return "O(n²)"
-        elif loop_count == 1:
-            return "O(n)"
         elif len(control_flow) > 0:
+            # Has control flow but no loops - likely O(1) or O(n) for recursion
             return "O(n)"
         else:
             return "O(1)"
@@ -250,13 +268,31 @@ class CodeStructureVisitor(ast.NodeVisitor):
     
     def visit_For(self, node):
         """Visit for loops"""
-        self.control_flow.append("for_loop")
+        # Track nesting depth for better complexity analysis
+        old_depth = self._current_depth
+        self._current_depth += 1
+        self.complexity["max_depth"] = max(self.complexity["max_depth"], self._current_depth)
+        
+        # Add loop with depth info
+        self.control_flow.append(f"for_loop_depth_{self._current_depth}")
         self.generic_visit(node)
+        
+        # Restore depth after visiting children
+        self._current_depth = old_depth
     
     def visit_While(self, node):
         """Visit while loops"""
-        self.control_flow.append("while_loop")
+        # Track nesting depth for better complexity analysis
+        old_depth = self._current_depth
+        self._current_depth += 1
+        self.complexity["max_depth"] = max(self.complexity["max_depth"], self._current_depth)
+        
+        # Add loop with depth info
+        self.control_flow.append(f"while_loop_depth_{self._current_depth}")
         self.generic_visit(node)
+        
+        # Restore depth after visiting children
+        self._current_depth = old_depth
     
     def visit_If(self, node):
         """Visit if statements"""

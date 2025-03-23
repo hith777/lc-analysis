@@ -40,13 +40,27 @@ function AddProblem() {
         .map((tag) => tag.trim())
         .filter((tag) => tag.length > 0)
 
+      // Validate and parse test_cases if provided
+      let testCasesValue = formData.test_cases.trim() || null
+      if (testCasesValue) {
+        try {
+          // Try to parse as JSON to validate format
+          JSON.parse(testCasesValue)
+          // If parsing succeeds, keep it as is
+        } catch (jsonError) {
+          setError(`Invalid JSON format in test cases: ${jsonError.message}`)
+          setLoading(false)
+          return
+        }
+      }
+
       const problemData = {
         title: formData.title.trim(),
         description: formData.description.trim(),
         difficulty: formData.difficulty,
         concept_type: formData.concept_type,
         tags: tagsArray,
-        test_cases: formData.test_cases.trim() || null,
+        test_cases: testCasesValue,
         constraints: formData.constraints.trim() || null,
         examples: formData.examples.trim() || null,
       }
@@ -190,15 +204,30 @@ function AddProblem() {
         </div>
 
         <div className="form-group">
-          <label htmlFor="test_cases">Test Cases</label>
+          <label htmlFor="test_cases">Test Cases (JSON format)</label>
           <textarea
             id="test_cases"
             name="test_cases"
             value={formData.test_cases}
             onChange={handleChange}
-            rows="8"
-            placeholder="Test cases in JSON format or plain text..."
+            rows="12"
+            placeholder={`Example format:
+[
+  {
+    "input": {"nums": [2, 7, 11, 15], "target": 9},
+    "output": [0, 1]
+  },
+  {
+    "input": {"nums": [3, 2, 4], "target": 6},
+    "output": [1, 2]
+  }
+]
+
+Note: Use "output" or "expected" field for the expected result`}
           />
+          <small className="form-help-text">
+            Test cases should be a JSON array. Each test case should have an "input" object and an "output" (or "expected") value.
+          </small>
         </div>
 
         <div className="form-actions">
